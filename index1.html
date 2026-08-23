@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockMinds AI — Learn Trading Without Risk</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{colors:{deep:'#060b14',base:'#0d1321',surface:'#1a2332',elevated:'#243044',border:'#1e2d42',profit:'#10b981',loss:'#ef4444',gold:'#f59e0b',info:'#3b82f6',muted:'#64748b'},fontFamily:{heading:['Space Grotesk','sans-serif'],body:['DM Sans','sans-serif']}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#1e2d42 transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1e2d42;border-radius:3px}
+body{font-family:'DM Sans',sans-serif;background:#060b14;color:#e2e8f0;overflow:hidden;height:100vh}
+.font-heading{font-family:'Space Grotesk',sans-serif}
+.glass{background:rgba(13,19,33,0.7);backdrop-filter:blur(20px);border:1px solid rgba(30,45,66,0.6)}
+.glow-green{box-shadow:0 0 30px rgba(16,185,129,0.15)}
+.glow-red{box-shadow:0 0 30px rgba(239,68,68,0.15)}
+.glow-gold{box-shadow:0 0 30px rgba(245,158,11,0.15)}
+.gradient-border{position:relative}
+.gradient-border::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(135deg,#10b981,#f59e0b,#3b82f6);-webkit-mask:linear-gradient(#fff 0 0)content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:0.5}
+.bg-mesh{background-image:radial-gradient(at 20% 20%,rgba(16,185,129,0.04) 0,transparent 50%),radial-gradient(at 80% 80%,rgba(59,130,246,0.04) 0,transparent 50%),radial-gradient(at 50% 50%,rgba(245,158,11,0.02) 0,transparent 50%)}
+.sidebar-item{transition:all 0.2s ease}
+.sidebar-item:hover,.sidebar-item.active{background:rgba(16,185,129,0.1);color:#10b981}
+.sidebar-item.active{border-right:3px solid #10b981}
+.btn-buy{background:linear-gradient(135deg,#059669,#10b981);transition:all 0.2s}
+.btn-buy:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(16,185,129,0.3)}
+.btn-sell{background:linear-gradient(135deg,#dc2626,#ef4444);transition:all 0.2s}
+.btn-sell:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(239,68,68,0.3)}
+.pulse-dot{animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.3}}
+.slide-in{animation:slideIn 0.3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn 0.4s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.float-animation{animation:float 6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.toast{animation:toastIn 0.3s ease,toastOut 0.3s ease 2.7s}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes toastOut{from{opacity:1}to{opacity:0}}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+input[type=number]{-moz-appearance:textfield}
+.tab-active{color:#10b981;border-bottom:2px solid #10b981}
+.chart-controls button.active{background:rgba(16,185,129,0.2);color:#10b981}
+.challenge-card:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.challenge-card{transition:all 0.3s ease}
+.shimmer{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent);background-size:200% 100%;animation:shimmer 2s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(max-width:768px){.sidebar-desktop{display:none}.mobile-nav{display:flex!important}}
+</style>
+</head>
+<body class="bg-mesh">
+
+<!-- Toast Container -->
+<div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2"></div>
+
+<!-- ==================== AUTH SCREEN ==================== -->
+<div id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 overflow-hidden">
+    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-profit/5 rounded-full blur-[120px] float-animation"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-80 h-80 bg-info/5 rounded-full blur-[100px] float-animation" style="animation-delay:-3s"></div>
+    <div class="absolute top-1/2 left-1/2 w-64 h-64 bg-gold/5 rounded-full blur-[80px] float-animation" style="animation-delay:-1.5s"></div>
+  </div>
+  <div class="relative w-full max-w-md">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-profit to-gold flex items-center justify-center">
+          <i class="fas fa-chart-line text-deep text-xl"></i>
+        </div>
+        <h1 class="font-heading text-3xl font-bold bg-gradient-to-r from-profit via-gold to-info bg-clip-text text-transparent">StockMinds AI</h1>
+      </div>
+      <p class="text-muted text-sm">Master the markets with zero risk. Practice with ₹10,00,000 virtual money.</p>
+    </div>
+    <div class="glass rounded-2xl p-8 gradient-border">
+      <!-- Auth Tabs -->
+      <div class="flex gap-1 mb-6 bg-base rounded-lg p-1">
+        <button onclick="switchAuthTab('login')" id="loginTab" class="flex-1 py-2.5 text-sm font-medium rounded-md bg-surface text-profit transition-all">Login</button>
+        <button onclick="switchAuthTab('signup')" id="signupTab" class="flex-1 py-2.5 text-sm font-medium rounded-md text-muted hover:text-white transition-all">Sign Up</button>
+      </div>
+      <!-- Login Form -->
+      <div id="loginForm">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs text-muted mb-1.5 uppercase tracking-wider">Email Address</label>
+            <div class="relative">
+              <i class="fas fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="email" id="loginEmail" placeholder="you@example.com" class="w-full bg-base border border-border rounded-lg pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5 uppercase tracking-wider">Password</label>
+            <div class="relative">
+              <i class="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="password" id="loginPass" placeholder="Enter password" class="w-full bg-base border border-border rounded-lg pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50">
+            </div>
+          </div>
+          <button onclick="handleLogin()" class="w-full btn-buy text-white font-semibold py-3 rounded-lg text-sm">Login to Your Account</button>
+        </div>
+        <div class="flex items-center gap-3 my-5">
+          <div class="flex-1 h-px bg-border"></div><span class="text-muted text-xs">OR CONTINUE WITH</span><div class="flex-1 h-px bg-border"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="handleGoogleLogin()" class="flex items-center justify-center gap-2 bg-base border border-border rounded-lg py-3 text-sm hover:bg-surface transition-colors">
+            <i class="fab fa-google text-gold"></i> Google
+          </button>
+          <button onclick="showOTPModal()" class="flex items-center justify-center gap-2 bg-base border border-border rounded-lg py-3 text-sm hover:bg-surface transition-colors">
+            <i class="fas fa-mobile-alt text-info"></i> Mobile OTP
+          </button>
+        </div>
+      </div>
+      <!-- Signup Form -->
+      <div id="signupForm" class="hidden">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs text-muted mb-1.5 uppercase tracking-wider">Full Name</label>
+            <div class="relative">
+              <i class="fas fa-user absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="text" placeholder="Your full name" class="w-full bg-base border border-border rounded-lg pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5 uppercase tracking-wider">Email Address</label>
+            <div class="relative">
+              <i class="fas fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="email" placeholder="you@example.com" class="w-full bg-base border border-border rounded-lg pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5 uppercase tracking-wider">Password</label>
+            <div class="relative">
+              <i class="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="password" placeholder="Min 8 characters" class="w-full bg-base border border-border rounded-lg pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50">
+            </div>
+          </div>
+          <button onclick="handleLogin()" class="w-full btn-buy text-white font-semibold py-3 rounded-lg text-sm">Create Account</button>
+        </div>
+      </div>
+      <!-- Guest Mode -->
+      <div class="mt-5 pt-5 border-t border-border">
+        <button onclick="handleGuestLogin()" class="w-full flex items-center justify-center gap-2 text-muted hover:text-gold py-2.5 text-sm transition-colors">
+          <i class="fas fa-user-secret"></i> Continue as Guest — No account needed
+        </button>
+      </div>
+    </div>
+    <p class="text-center text-muted/60 text-xs mt-6">Simulation only. No real money. NSE/BSE data for learning purposes.</p>
+  </div>
+</div>
+
+<!-- OTP Modal -->
+<div id="otpModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+  <div class="glass rounded-2xl p-8 max-w-sm w-full gradient-border slide-in">
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-info/10 flex items-center justify-center"><i class="fas fa-mobile-alt text-info text-xl"></i></div>
+      <h3 class="font-heading text-lg font-semibold">Verify Mobile</h3>
+      <p class="text-muted text-sm mt-1">Enter the 6-digit OTP sent to +91 XXXXX XXXXX</p>
+    </div>
+    <div class="flex gap-2 justify-center mb-6" id="otpInputs">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,0)">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,1)">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,2)">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,3)">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,4)">
+      <input type="text" maxlength="1" class="w-11 h-12 bg-base border border-border rounded-lg text-center text-lg font-heading focus:outline-none focus:border-info/50" oninput="otpNext(this,5)">
+    </div>
+    <button onclick="verifyOTP()" class="w-full bg-info hover:bg-info/90 text-white font-semibold py-3 rounded-lg text-sm transition-colors">Verify & Login</button>
+    <button onclick="closeOTPModal()" class="w-full text-muted hover:text-white py-2 text-sm mt-2 transition-colors">Cancel</button>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="appContainer" class="hidden h-screen flex">
+  <!-- Sidebar Desktop -->
+  <aside class="sidebar-desktop w-16 lg:w-56 bg-base border-r border-border flex flex-col shrink-0 h-full">
+    <div class="p-3 lg:px-5 lg:py-5 flex items-center gap-2.5 border-b border-border">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-profit to-gold flex items-center justify-center shrink-0">
+        <i class="fas fa-chart-line text-deep text-sm"></i>
+      </div>
+      <span class="font-heading font-bold text-sm hidden lg:block bg-gradient-to-r from-profit to-gold bg-clip-text text-transparent">StockMinds AI</span>
+    </div>
+    <nav class="flex-1 py-3 space-y-0.5" id="sidebarNav"></nav>
+    <div class="p-3 lg:px-4 border-t border-border">
+      <div class="hidden lg:block glass rounded-xl p-3 mb-3">
+        <p class="text-xs text-muted mb-1">Virtual Wallet</p>
+        <p class="font-heading font-bold text-profit text-sm" id="sidebarWallet">₹10,00,000</p>
+      </div>
+      <button onclick="handleLogout()" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted">
+        <i class="fas fa-sign-out-alt w-5 text-center"></i><span class="hidden lg:inline">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col h-full overflow-hidden">
+    <!-- Top Bar -->
+    <header class="h-14 bg-base/80 backdrop-blur-md border-b border-border flex items-center px-4 gap-4 shrink-0">
+      <button onclick="toggleMobileSidebar()" class="mobile-nav hidden items-center justify-center w-9 h-9 rounded-lg hover:bg-surface transition-colors"><i class="fas fa-bars text-muted"></i></button>
+      <div class="relative flex-1 max-w-md">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+        <input type="text" id="globalSearch" placeholder="Search stocks, indices..." class="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/50" oninput="handleSearch(this.value)">
+        <div id="searchResults" class="absolute top-full left-0 right-0 mt-1 glass rounded-xl overflow-hidden z-50 hidden max-h-64 overflow-y-auto"></div>
+      </div>
+      <div class="flex items-center gap-3 ml-auto">
+        <div class="hidden sm:flex items-center gap-2 glass rounded-lg px-3 py-1.5">
+          <i class="fas fa-wallet text-gold text-xs"></i>
+          <span class="text-sm font-heading font-semibold" id="topWallet">₹10,00,000</span>
+        </div>
+        <button class="relative w-9 h-9 rounded-lg hover:bg-surface flex items-center justify-center transition-colors">
+          <i class="fas fa-bell text-muted text-sm"></i>
+          <span class="absolute top-1 right-1 w-2 h-2 bg-loss rounded-full"></span>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-profit to-gold flex items-center justify-center text-deep text-xs font-bold cursor-pointer" id="avatarBtn">G</div>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <div class="flex-1 overflow-y-auto p-4 lg:p-6" id="contentArea"></div>
+  </main>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="mobile-nav hidden fixed bottom-0 left-0 right-0 bg-base/95 backdrop-blur-md border-t border-border z-40 px-2 py-1.5 justify-around" id="mobileNav"></nav>
+
+<!-- Mobile Sidebar Overlay -->
+<div id="mobileSidebar" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/60" onclick="toggleMobileSidebar()"></div>
+  <aside class="absolute left-0 top-0 bottom-0 w-64 bg-base border-r border-border flex flex-col slide-in">
+    <div class="p-4 flex items-center justify-between border-b border-border">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-profit to-gold flex items-center justify-center"><i class="fas fa-chart-line text-deep text-xs"></i></div>
+        <span class="font-heading font-bold text-sm">StockMinds AI</span>
+      </div>
+      <button onclick="toggleMobileSidebar()" class="w-8 h-8 rounded-lg hover:bg-surface flex items-center justify-center"><i class="fas fa-times text-muted"></i></button>
+    </div>
+    <nav class="flex-1 py-3 space-y-0.5 px-2" id="mobileSidebarNav"></nav>
+  </aside>
+</div>
+
+<script>
+// ===================== STATE =====================
+const S = {
+  user: null,
+  page: 'dashboard',
+  wallet: 1000000,
+  positions: [],
+  closedTrades: [],
+  watchlist: ['RELIANCE','TCS','INFY','HDFCBANK','ICICIBANK'],
+  alerts: [],
+  chartType: 'candle',
+  selectedStock: 'RELIANCE',
+  tradeType: 'intraday',
+  orderSide: 'buy',
+  stockData: {},
+  challenges: [],
+  learningProgress: {}
+};
+
+// ===================== STOCK DATA =====================
+const STOCKS = {
+  RELIANCE:{name:'Reliance Industries',ex:'NSE',base:2950,sector:'Oil & Gas'},
+  TCS:{name:'Tata Consultancy',ex:'NSE',base:3800,sector:'IT'},
+  INFY:{name:'Infosys Ltd',ex:'NSE',base:1550,sector:'IT'},
+  HDFCBANK:{name:'HDFC Bank Ltd',ex:'NSE',base:1650,sector:'Banking'},
+  ICICIBANK:{name:'ICICI Bank Ltd',ex:'NSE',base:1200,sector:'Banking'},
+  SBIN:{name:'State Bank India',ex:'NSE',base:800,sector:'Banking'},
+  BAJFINANCE:{name:'Bajaj Finance',ex:'NSE',base:7200,sector:'Finance'},
+  BHARTIARTL:{name:'Bharti Airtel',ex:'NSE',base:1550,sector:'Telecom'},
+  ITC:{name:'ITC Ltd',ex:'NSE',base:450,sector:'FMCG'},
+  HINDUNILVR:{name:'Hindustan Unilever',ex:'NSE',base:2400,sector:'FMCG'},
+  KOTAKBANK:{name:'Kotak Mah. Bank',ex:'NSE',base:1800,sector:'Banking'},
+  LT:{name:'Larsen & Toubro',ex:'NSE',base:3500,sector:'Infrastructure'},
+  AXISBANK:{name:'Axis Bank Ltd',ex:'NSE',base:1100,sector:'Banking'},
+  WIPRO:{name:'Wipro Ltd',ex:'NSE',base:480,sector:'IT'},
+  TATAMOTORS:{name:'Tata Motors',ex:'NSE',base:950,sector:'Auto'},
+  MARUTI:{name:'Maruti Suzuki',ex:'NSE',base:12000,sector:'Auto'},
+  SUNPHARMA:{name:'Sun Pharma',ex:'NSE',base:1600,sector:'Pharma'},
+  TATASTEEL:{name:'Tata Steel',ex:'NSE',base:155,sector:'Steel'},
+  ADANIENT:{name:'Adani Enterprises',ex:'NSE',base:2800,sector:'Conglomerate'},
+  HCLTECH:{name:'HCL Technologies',ex:'NSE',base:1650,sector:'IT'},
+  NIFTY50:{name:'Nifty 50',ex:'NSE',base:24500,sector:'Index'},
+  BANKNIFTY:{name:'Bank Nifty',ex:'NSE',base:52000,sector:'Index'},
+  SENSEX:{name:'BSE Sensex',ex:'BSE',base:80500,sector:'Index'}
+};
+
+// 生成模拟K线数据
+function generateCandles(base, count=200) {
+  const candles = [];
+  let price = base * (0.95 + Math.random()*0.1);
+  const now = Math.floor(Date.now()/1000);
+  for (let i = count; i >= 0; i--) {
+    const t = now - i * 60;
+    const vol = base * 0.008;
+    const open = price;
+    const change = (Math.random()-0.48)*vol;
+    const close = open + change;
+    const high = Math.max(open,close) + Math.random()*vol*0.5;
+    const low = Math.min(open,close) - Math.random()*vol*0.5;
+    candles.push({time:t,open:+open.toFixed(2),high:+high.toFixed(2),low:+low.toFixed(2),close:+close.toFixed(2),volume:Math.floor(50000+Math.random()*200000)});
+    price = close;
+  }
+  return candles;
+}
+
+// 初始化所有股票数据
+function initStockData() {
+  Object.keys(STOCKS).forEach(sym => {
+    const candles = generateCandles(STOCKS[sym].base);
+    const last = candles[candles.length-1];
+    const prev = candles[candles.length-2];
+    S.stockData[sym] = {
+      candles,
+      price: last.close,
+      change: last.close - prev.close,
+      changePct: ((last.close - prev.close)/prev.close*100),
+      high: last.high,
+      low: last.low,
+      open: last.open,
+      volume: last.volume
+    };
+  });
+}
+
+// 实时价格更新
+function updatePrices() {
+  Object.keys(STOCKS).forEach(sym => {
+    const d = S.stockData[sym];
+    if (!d) return;
+    const vol = STOCKS[sym].base * 0.001;
+    const change = (Math.random()-0.48)*vol;
+    const newPrice = +(d.price + change).toFixed(2);
+    const lastCandle = d.candles[d.candles.length-1];
+    lastCandle.close = newPrice;
+    lastCandle.high = Math.max(lastCandle.high, newPrice);
+    lastCandle.low = Math.min(lastCandle.low, newPrice);
+    lastCandle.volume += Math.floor(Math.random()*500);
+    d.price = newPrice;
+    d.change = newPrice - lastCandle.open;
+    d.changePct = (d.change/lastCandle.open*100);
+    d.high = lastCandle.high;
+    d.low = lastCandle.low;
+  });
+  // 检查自动止损/止盈
+  checkAutoExits();
+}
+
+// ===================== NAVIGATION =====================
+const NAV_ITEMS = [
+  {id:'dashboard',icon:'fa-th-large',label:'Dashboard'},
+  {id:'trading',icon:'fa-chart-candlestick',label:'Trading',iconFallback:'fa-chart-bar'},
+  {id:'portfolio',icon:'fa-briefcase',label:'Portfolio'},
+  {id:'watchlist',icon:'fa-eye',label:'Watchlist'},
+  {id:'aicoach',icon:'fa-brain',label:'AI Coach'},
+  {id:'learn',icon:'fa-book-open',label:'Learn'},
+  {id:'challenges',icon:'fa-trophy',label:'Challenges'},
+  {id:'settings',icon:'fa-cog',label:'Settings'}
+];
+
+function buildNav() {
+  const sidebarHTML = NAV_ITEMS.map(n => `
+    <button onclick="navigate('${n.id}')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted ${S.page===n.id?'active':''}" data-nav="${n.id}">
+      <i class="fas ${n.iconFallback||n.icon} w-5 text-center text-base"></i>
+      <span class="hidden lg:inline">${n.label}</span>
+    </button>
+  `).join('');
+  document.getElementById('sidebarNav').innerHTML = sidebarHTML;
+  document.getElementById('mobileSidebarNav').innerHTML = sidebarHTML;
+
+  const mobileNavItems = ['dashboard','trading','portfolio','watchlist','aicoach'];
+  document.getElementById('mobileNav').innerHTML = mobileNavItems.map(id => {
+    const n = NAV_ITEMS.find(x=>x.id===id);
+    return `<button onclick="navigate('${id}')" class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-xs ${S.page===id?'text-profit':'text-muted'}">
+      <i class="fas ${n.iconFallback||n.icon} text-base"></i><span>${n.label}</span>
+    </button>`;
+  }).join('');
+}
+
+function navigate(page) {
+  S.page = page;
+  buildNav();
+  renderPage();
+  // 关闭移动端侧边栏
+  const ms = document.getElementById('mobileSidebar');
+  if (ms) ms.classList.add('hidden');
+}
+
+function toggleMobileSidebar() {
+  document.getElementById('mobileSidebar').classList.toggle('hidden');
+}
+
+// ===================== AUTH =====================
+function switchAuthTab(tab) {
+  document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
+  document.getElementById('signupForm').classList.toggle('hidden', tab!=='signup');
+  document.getElementById('loginTab').className = `flex-1 py-2.5 text-sm font-medium rounded-md transition-all ${tab==='login'?'bg-surface text-profit':'text-muted hover:text-white'}`;
+  document.getElementById('signupTab').className = `flex-1 py-2.5 text-sm font-medium rounded-md transition-all ${tab==='signup'?'bg-surface text-profit':'text-muted hover:text-white'}`;
+}
+
+function handleLogin() {
+  S.user = {name:'Trader',email:document.getElementById('loginEmail')?.value||'user@stockminds.ai',type:'email'};
+  enterApp();
+}
+
+function handleGoogleLogin() {
+  S.user = {name:'Google User',email:'guser@gmail.com',type:'google'};
+  showToast('Signed in with Google','profit');
+  enterApp();
+}
+
+function showOTPModal() {
+  document.getElementById('otpModal').classList.remove('hidden');
+  document.getElementById('otpModal').classList.add('flex');
+  setTimeout(()=>{document.querySelector('#otpInputs input')?.focus()},100);
+}
+
+function closeOTPModal() {
+  document.getElementById('otpModal').classList.add('hidden');
+  document.getElementById('otpModal').classList.remove('flex');
+}
+
+function otpNext(el, idx) {
+  if (el.value && idx < 5) {
+    const inputs = document.querySelectorAll('#otpInputs input');
+    inputs[idx+1]?.focus();
+  }
+  // 自动填入模拟OTP
+  const inputs = document.querySelectorAll('#otpInputs input');
+  const filled = Array.from(inputs).filter(i=>i.value).length;
+  if (filled === 6) {
+    setTimeout(()=>verifyOTP(), 300);
+  }
+}
+
+function verifyOTP() {
+  S.user = {name:'Mobile User',email:'+91XXXXX',type:'mobile'};
+  closeOTPModal();
+  showToast('Mobile verified successfully','profit');
+  enterApp();
+}
+
+function handleGuestLogin() {
+  S.user = {name:'Guest Trader',email:'',type:'guest'};
+  showToast('Welcome, Guest Trader!','gold');
+  enterApp();
+}
+
+function handleLogout() {
+  S.user = null;
+  S.wallet = 1000000;
+  S.positions = [];
+  S.closedTrades = [];
+  document.getElementById('appContainer').classList.add('hidden');
+  document.getElementById('appContainer').classList.remove('flex');
+  document.getElementById('authScreen').classList.remove('hidden');
+}
+
+function enterApp() {
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appContainer').classList.remove('hidden');
+  document.getElementById('appContainer').classList.add('flex');
+  document.getElementById('avatarBtn').textContent = S.user.name.charAt(0).toUpperCase();
+  updateWalletDisplay();
+  buildNav();
+  initChallenges();
+  renderPage();
+}
+
+function updateWalletDisplay() {
+  const formatted = '₹' + S.wallet.toLocaleString('en-IN');
+  const sw = document.getElementById('sidebarWallet');
+  const tw = document.getElementById('topWallet');
+  if(sw) sw.textContent = formatted;
+  if(tw) tw.textContent = formatted;
+}
+
+// ===================== TOAST =====================
+function showToast(msg, type='info') {
+  const colors = {profit:'border-profit bg-profit/10 text-profit',loss:'border-loss bg-loss/10 text-loss',gold:'border-gold bg-gold/10 text-gold',info:'border-info bg-info/10 text-info'};
+  const icons = {profit:'fa-check-circle',loss:'fa-times-circle',gold:'fa-exclamation-triangle',info:'fa-info-circle'};
+  const div = document.createElement('div');
+  div.className = `toast glass rounded-lg px-4 py-3 flex items-center gap-3 border-l-4 ${colors[type]||colors.info} min-w-[280px]`;
+  div.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i><span class="text-sm text-white">${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(div);
+  setTimeout(()=>div.remove(), 3000);
+}
+
+// ===================== SEARCH =====================
+function handleSearch(q) {
+  const results = document.getElementById('searchResults');
+  if (!q.trim()) { results.classList.add('hidden'); return; }
+  const matches = Object.entries(STOCKS).filter(([sym,s]) =>
+    sym.toLowerCase().includes(q.toLowerCase()) || s.name.toLowerCase().includes(q.toLowerCase())
+  ).slice(0,8);
+  if (!matches.length) { results.classList.add('hidden'); return; }
+  results.innerHTML = matches.map(([sym,s]) => {
+    const d = S.stockData[sym];
+    const up = d.change >= 0;
+    return `<button onclick="selectStockFromSearch('${sym}')" class="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface transition-colors text-left">
+      <div><span class="text-sm font-medium">${sym}</span><span class="text-xs text-muted ml-2">${s.ex}</span><br><span class="text-xs text-muted">${s.name}</span></div>
+      <div class="text-right"><span class="text-sm font-heading ${up?'text-profit':'text-loss'}">₹${d.price.toLocaleString('en-IN',{minimumFractionDigits:2})}</span><br><span class="text-xs ${up?'text-profit':'text-loss'}">${up?'+':''}${d.changePct.toFixed(2)}%</span></div>
+    </button>`;
+  }).join('');
+  results.classList.remove('hidden');
+}
+
+function selectStockFromSearch(sym) {
+  S.selectedStock = sym;
+  document.getElementById('globalSearch').value = '';
+  document.getElementById('searchResults').classList.add('hidden');
+  navigate('trading');
+}
+
+// ===================== CHART =====================
+let chartInstance = null;
+let chartSeries = null;
+let volumeSeries = null;
+
+function createChart(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  if (chartInstance) { chartInstance.remove(); chartInstance = null; }
+
+  chartInstance = LightweightCharts.createChart(container, {
+    layout:{background:{type:'solid',color:'#0d1321'},textColor:'#64748b',fontSize:11,fontFamily:'DM Sans'},
+    grid:{vertLines:{color:'rgba(30,45,66,0.4)'},horzLines:{color:'rgba(30,45,66,0.4)'}},
+    crosshair:{mode:0,vertLine:{color:'rgba(16,185,129,0.3)',labelBackgroundColor:'#10b981'},horzLine:{color:'rgba(16,185,129,0.3)',labelBackgroundColor:'#10b981'}},
+    rightPriceScale:{borderColor:'#1e2d42',scaleMargins:{top:0.1,bottom:0.25}},
+    timeScale:{borderColor:'#1e2d42',timeVisible:true,secondsVisible:false},
+    handleScroll:true,handleScale:true
+  });
+
+  chartSeries = chartInstance.addCandlestickSeries({
+    upColor:'#10b981',downColor:'#ef4444',borderUpColor:'#10b981',borderDownColor:'#ef4444',
+    wickUpColor:'#10b981',wickDownColor:'#ef4444'
+  });
+
+  volumeSeries = chartInstance.addHistogramSeries({
+    priceFormat:{type:'volume'},priceScaleId:'vol',
+    color:'#3b82f620'
+  });
+  chartInstance.priceScale('vol').applyOptions({scaleMargins:{top:0.85,bottom:0}});
+
+  const data = S.stockData[S.selectedStock]?.candles || [];
+  chartSeries.setData(data);
+  volumeSeries.setData(data.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?'rgba(16,185,129,0.2)':'rgba(239,68,68,0.2)'})));
+  chartInstance.timeScale().fitContent();
+}
+
+function updateChart() {
+  if (!chartSeries || !chartInstance) return;
+  const data = S.stockData[S.selectedStock]?.candles;
+  if (!data) return;
+  chartSeries.update(data[data.length-1]);
+  const last = data[data.length-1];
+  volumeSeries.update({time:last.time,value:last.volume,color:last.close>=last.open?'rgba(16,185,129,0.2)':'rgba(239,68,68,0.2)'});
+}
+
+// ===================== TRADING =====================
+function placeTrade() {
+  const sym = S.selectedStock;
+  const d = S.stockData[sym];
+  const qty = parseInt(document.getElementById('tradeQty')?.value);
+  const sl = parseFloat(document.getElementById('tradeSL')?.value);
+  const target = parseFloat(document.getElementById('tradeTarget')?.value);
+  const side = S.orderSide;
+  const type = S.tradeType;
+
+  if (!qty || qty <= 0) { showToast('Enter valid quantity','loss'); return; }
+  const marginMultiplier = type === 'intraday' ? 5 : 1;
+  const marginNeeded = (d.price * qty) / marginMultiplier;
+  if (marginNeeded > S.wallet) { showToast('Insufficient margin','loss'); return; }
+
+  S.wallet -= marginNeeded;
+  const pos = {
+    id: Date.now(),
+    sym, side, type, qty,
+    entry: d.price,
+    sl: sl || 0,
+    target: target || 0,
+    margin: marginNeeded,
+    timestamp: new Date().toISOString(),
+    status: 'open'
+  };
+  S.positions.push(pos);
+  updateWalletDisplay();
+  showToast(`${side.toUpperCase()} ${qty} ${sym} @ ₹${d.price.toFixed(2)}`, side==='buy'?'profit':'loss');
+
+  // AI反馈延迟显示
+  setTimeout(()=>showTradeFeedback(pos), 2000);
+  renderPage();
+}
+
+function closePosition(id) {
+  const idx = S.positions.findIndex(p=>p.id===id);
+  if (idx===-1) return;
+  const pos = S.positions[idx];
+  const d = S.stockData[pos.sym];
+  const exitPrice = d.price;
+  const pnl = pos.side==='buy' ? (exitPrice-pos.entry)*pos.qty : (pos.entry-exitPrice)*pos.qty;
+  S.wallet += pos.margin + pnl;
+  S.closedTrades.unshift({...pos, exit:exitPrice, pnl, closedAt:new Date().toISOString(), status:'closed'});
+  S.positions.splice(idx,1);
+  updateWalletDisplay();
+  showToast(`Closed ${pos.sym}: ${pnl>=0?'+':''}₹${pnl.toFixed(2)}`, pnl>=0?'profit':'loss');
+  renderPage();
+}
+
+function checkAutoExits() {
+  const toClose = [];
+  S.positions.forEach(pos => {
+    const d = S.stockData[pos.sym];
+    if (!d) return;
+    if (pos.side === 'buy') {
+      if (pos.sl > 0 && d.price <= pos.sl) toClose.push({id:pos.id,reason:'Stop Loss Hit'});
+      else if (pos.target > 0 && d.price >= pos.target) toClose.push({id:pos.id,reason:'Target Achieved'});
+    } else {
+      if (pos.sl > 0 && d.price >= pos.sl) toClose.push({id:pos.id,reason:'Stop Loss Hit'});
+      else if (pos.target > 0 && d.price <= pos.target) toClose.push({id:pos.id,reason:'Target Achieved'});
+    }
+  });
+  toClose.forEach(tc => {
+    showToast(`Auto-exit: ${tc.reason}`,'gold');
+    closePosition(tc.id);
+  });
+}
+
+// ===================== AI COACH =====================
+const AI_RESPONSES = {
+  trend_up: [
+    "The stock is showing a strong uptrend with higher highs and higher lows on the 15-minute chart. RSI is at {rsi}, indicating bullish momentum without being overbought. Volume is confirming the move. Consider buying on pullbacks to the {level} support zone.",
+    "Bullish structure intact. Price is trading above the 20 EMA and 50 EMA on the intraday chart. MACD has crossed above the signal line. The trend is your friend here — look for long entries near {level} with a stop below the recent swing low."
+  ],
+  trend_down: [
+    "The stock is in a clear downtrend, making lower highs and lower lows. RSI at {rsi} shows bearish momentum. Volume is higher on red candles, confirming selling pressure. Avoid longs — if you must trade, consider shorting on rallies to {level} resistance.",
+    "Bearish bias confirmed. Price is below key moving averages and the MACD histogram is declining. The structural lower high pattern suggests further downside. Wait for a reversal signal before considering longs."
+  ],
+  sideways: [
+    "The stock is consolidating in a range between {level} and {level2}. This is a no-trade zone for trend followers. Wait for a decisive breakout above resistance or breakdown below support before committing capital. Patience is a trader's superpower.",
+    "Range-bound price action detected. Bollinger Bands are contracting, indicating low volatility. A squeeze like this often precedes a big move. Keep this on your watchlist and wait for the breakout with volume confirmation."
+  ],
+  feedback_win: [
+    "Great trade! What worked: You identified the trend direction correctly and placed your stop loss at a logical level below the swing low. The risk-reward ratio of {rr}:1 was excellent. Keep following this process.",
+    "Well executed! Your entry timing was near the support zone, and you let the trade run to target instead of exiting early. The 2:1 risk-reward discipline is exactly what separates profitable traders from gamblers."
+  ],
+  feedback_loss: [
+    "This trade didn't work out, but the loss was controlled — that's good. What went wrong: You entered during a choppy zone without a clear trend. Improvement: Wait for the EMA alignment to confirm direction before entering. Also, consider reducing position size in uncertain setups.",
+    "The stop loss was hit, but that's part of trading. Analysis: The entry was against the higher timeframe trend. Improvement: Always check the 1-hour chart for the dominant trend direction before taking intraday trades. A 15-minute pullback in an uptrend is a buy, not a sell."
+  ]
+};
+
+function getAIAnalysis(sym) {
+  const d = S.stockData[sym];
+  if (!d) return '';
+  const changePct = d.changePct;
+  const rsi = (50 + changePct * 10 + Math.random()*15).toFixed(1);
+  const level = (d.price * 0.99).toFixed(2);
+  const level2 = (d.price * 1.01).toFixed(2);
+  let pool;
+  if (changePct > 0.3) pool = AI_RESPONSES.trend_up;
+  else if (changePct < -0.3) pool = AI_RESPONSES.trend_down;
+  else pool = AI_RESPONSES.sideways;
+  return pool[Math.floor(Math.random()*pool.length)]
+    .replace('{rsi}', rsi).replace('{level}', level).replace('{level2}', level2);
+}
+
+function showTradeFeedback(pos) {
+  const d = S.stockData[pos.sym];
+  const currentPnl = pos.side==='buy' ? (d.price-pos.entry)*pos.qty : (pos.entry-d.price)*pos.qty;
+  const rr = pos.sl > 0 ? ((Math.abs(pos.target-pos.entry))/Math.abs(pos.entry-pos.sl)).toFixed(1) : '0';
+  const pool = currentPnl >= 0 ? AI_RESPONSES.feedback_win : AI_RESPONSES.feedback_loss;
+  const feedback = pool[Math.floor(Math.random()*pool.length)].replace('{rr}', rr);
+  // 存储反馈
+  pos.feedback = feedback;
+  if (S.page === 'trading' || S.page === 'aicoach') renderPage();
+}
+
+function getAICoachFull() {
+  const sym = S.selectedStock;
+  const d = S.stockData[sym];
+  const s = STOCKS[sym];
+  const trend = d.changePct > 0.3 ? 'Bullish' : d.changePct < -0.3 ? 'Bearish' : 'Sideways';
+  const trendColor = trend==='Bullish'?'text-profit':trend==='Bearish'?'text-loss':'text-gold';
+  const rsi = (50 + d.changePct*10 + Math.random()*15).toFixed(1);
+  const support = (d.price * 0.985).toFixed(2);
+  const resistance = (d.price * 1.015).toFixed(2);
+  const slBuy = (d.price * 0.99).toFixed(2);
+  const targetBuy = (d.price * 1.02).toFixed(2);
+  const slSell = (d.price * 1.01).toFixed(2);
+  const targetSell = (d.price * 0.98).toFixed(2);
+
+  return `
+    <div class="space-y-4 fade-in">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold/20 to-gold/5 flex items-center justify-center"><i class="fas fa-brain text-gold"></i></div>
+        <div><h3 class="font-heading font-semibold">AI Trade Coach</h3><p class="text-xs text-muted">Powered by Gemini Analysis</p></div>
+      </div>
+      <div class="glass rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-heading font-semibold">${sym}</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-medium ${trendColor} bg-current/10">${trend} Trend</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div class="bg-base rounded-lg p-2.5 text-center"><p class="text-xs text-muted mb-0.5">RSI (14)</p><p class="font-heading font-semibold text-sm ${parseFloat(rsi)>70?'text-loss':parseFloat(rsi)<30?'text-profit':'text-white'}">${rsi}</p></div>
+          <div class="bg-base rounded-lg p-2.5 text-center"><p class="text-xs text-muted mb-0.5">Support</p><p class="font-heading font-semibold text-sm text-profit">₹${support}</p></div>
+          <div class="bg-base rounded-lg p-2.5 text-center"><p class="text-xs text-muted mb-0.5">Resistance</p><p class="font-heading font-semibold text-sm text-loss">₹${resistance}</p></div>
+          <div class="bg-base rounded-lg p-2.5 text-center"><p class="text-xs text-muted mb-0.5">Volume</p><p class="font-heading font-semibold text-sm text-info">${(d.volume/1000).toFixed(0)}K</p></div>
+        </div>
+        <div class="bg-base rounded-lg p-4 mb-4">
+          <p class="text-xs text-gold font-medium mb-2 uppercase tracking-wider"><i class="fas fa-lightbulb mr-1"></i> Analysis</p>
+          <p class="text-sm leading-relaxed text-slate-300">${getAIAnalysis(sym)}</p>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="bg-profit/5 border border-profit/20 rounded-lg p-3">
+            <p class="text-xs text-profit font-medium mb-2"><i class="fas fa-arrow-up mr-1"></i> IF BUYING</p>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-muted">Entry</span><span>₹${d.price.toFixed(2)}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Stop Loss</span><span class="text-loss">₹${slBuy}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Target</span><span class="text-profit">₹${targetBuy}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Risk:Reward</span><span class="text-gold font-medium">1:2</span></div>
+            </div>
+          </div>
+          <div class="bg-loss/5 border border-loss/20 rounded-lg p-3">
+            <p class="text-xs text-loss font-medium mb-2"><i class="fas fa-arrow-down mr-1"></i> IF SELLING</p>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-muted">Entry</span><span>₹${d.price.toFixed(2)}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Stop Loss</span><span class="text-loss">₹${slSell}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Target</span><span class="text-profit">₹${targetSell}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Risk:Reward</span><span class="text-gold font-medium">1:2</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${S.closedTrades.length > 0 ? `
+      <div class="glass rounded-xl p-4">
+        <p class="text-xs text-gold font-medium mb-3 uppercase tracking-wider"><i class="fas fa-history mr-1"></i> Recent Trade Feedback</p>
+        <div class="space-y-3">
+          ${S.closedTrades.slice(0,3).map(t => `
+            <div class="bg-base rounded-lg p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-medium">${t.sym} <span class="text-xs ${t.side==='buy'?'text-profit':'text-loss'}">${t.side.toUpperCase()}</span></span>
+                <span class="text-sm font-heading font-semibold ${t.pnl>=0?'text-profit':'text-loss'}">${t.pnl>=0?'+':''}₹${t.pnl.toFixed(2)}</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">${t.feedback || 'Trade completed.'}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+// ===================== CHALLENGES =====================
+function initChallenges() {
+  S.challenges = [
+    {id:1,title:'First Blood',desc:'Complete your first trade',icon:'fa-flag',reward:5000,progress:0,target:1,type:'trades',completed:S.closedTrades.length>0},
+    {id:2,title:'Trend Rider',desc:'Earn profit on 3 consecutive trades',icon:'fa-water',reward:10000,progress:0,target:3,type:'streak',completed:false},
+    {id:3,title:'Risk Manager',desc:'Set stop loss on 5 trades',icon:'fa-shield-alt',reward:7500,progress:0,target:5,type:'sl_set',completed:false},
+    {id:4,title:'Diversifier',desc:'Trade 5 different stocks',icon:'fa-th',reward:15000,progress:0,target:5,type:'diversify',completed:false},
+    {id:5,title:'Patient Hunter',desc:'Let a trade hit target (no manual close)',icon:'fa-crosshairs',reward:12000,progress:0,target:1,type:'auto_target',completed:false},
+    {id:6,title:'Scholar',desc:'Complete 3 learning modules',icon:'fa-graduation-cap',reward:8000,progress:0,target:3,type:'learn',completed:false}
+  ];
+}
+
+function updateChallengeProgress() {
+  if (!S.challenges.length) return;
+  const uniqueStocks = new Set(S.closedTrades.map(t=>t.sym));
+  const winStreak = (() => { let c=0; for(const t of S.closedTrades){if(t.pnl>=0)c++;else break;} return c; })();
+  const slSet = S.closedTrades.filter(t=>t.sl>0).length;
+  const learnDone = Object.values(S.learningProgress).filter(Boolean).length;
+
+  S.challenges.forEach(ch => {
+    if(ch.completed) return;
+    switch(ch.type){
+      case 'trades': ch.progress = S.closedTrades.length; break;
+      case 'streak': ch.progress = winStreak; break;
+      case 'sl_set': ch.progress = slSet; break;
+      case 'diversify': ch.progress = uniqueStocks.size; break;
+      case 'learn': ch.progress = learnDone; break;
+    }
+    if(ch.progress >= ch.target) {
+      ch.completed = true;
+      S.wallet += ch.reward;
+      updateWalletDisplay();
+      showToast(`Challenge Complete: ${ch.title}! +₹${ch.reward.toLocaleString('en-IN')}`, 'gold');
+    }
+  });
+}
+
+// ===================== PAGE RENDERERS =====================
+function renderPage() {
+  updateChallengeProgress();
+  const area = document.getElementById('contentArea');
+  switch(S.page) {
+    case 'dashboard': area.innerHTML = renderDashboard(); break;
+    case 'trading': area.innerHTML = renderTrading(); setTimeout(()=>createChart('mainChart'),50); break;
+    case 'portfolio': area.innerHTML = renderPortfolio(); break;
+    case 'watchlist': area.innerHTML = renderWatchlist(); break;
+    case 'aicoach': area.innerHTML = renderAICoach(); break;
+    case 'learn': area.innerHTML = renderLearn(); break;
+    case 'challenges': area.innerHTML = renderChallenges(); break;
+    case 'settings': area.innerHTML = renderSettings(); break;
+  }
+}
+
+// ---------- DASHBOARD ----------
+function renderDashboard() {
+  const totalPnl = S.positions.reduce((s,p)=>{const d=S.stockData[p.sym];return s+(p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty)},0);
+  const closedPnl = S.closedTrades.reduce((s,t)=>s+t.pnl,0);
+  const wins = S.closedTrades.filter(t=>t.pnl>=0).length;
+  const total = S.closedTrades.length;
+  const winRate = total ? (wins/total*100).toFixed(1) : '0.0';
+  const topGainers = Object.entries(STOCKS).map(([s])=>({s,...S.stockData[s]})).filter(d=>d.changePct>0).sort((a,b)=>b.changePct-a.changePct).slice(0,5);
+  const topLosers = Object.entries(STOCKS).map(([s])=>({s,...S.stockData[s]})).filter(d=>d.changePct<0).sort((a,b)=>a.changePct-b.changePct).slice(0,5);
+
+  return `<div class="space-y-6 fade-in max-w-7xl mx-auto">
+    <!-- 欢迎语 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-heading text-2xl font-bold">Welcome back, ${S.user.name}</h2>
+        <p class="text-muted text-sm mt-1">Here's your market overview for today</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 bg-profit rounded-full pulse-dot"></span>
+        <span class="text-xs text-muted">Market Live</span>
+      </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass rounded-xl p-4 glow-gold">
+        <div class="flex items-center gap-2 mb-2"><div class="w-8 h-8 rounded-lg bg-gold/10 flex items-center justify-center"><i class="fas fa-wallet text-gold text-sm"></i></div><span class="text-xs text-muted">Virtual Wallet</span></div>
+        <p class="font-heading text-xl font-bold">₹${S.wallet.toLocaleString('en-IN')}</p>
+      </div>
+      <div class="glass rounded-xl p-4 ${totalPnl>=0?'glow-green':'glow-red'}">
+        <div class="flex items-center gap-2 mb-2"><div class="w-8 h-8 rounded-lg ${totalPnl>=0?'bg-profit/10':'bg-loss/10'} flex items-center justify-center"><i class="fas ${totalPnl>=0?'fa-arrow-trend-up text-profit':'fa-arrow-trend-down text-loss'} text-sm"></i></div><span class="text-xs text-muted">Open P&L</span></div>
+        <p class="font-heading text-xl font-bold ${totalPnl>=0?'text-profit':'text-loss'}">${totalPnl>=0?'+':''}₹${totalPnl.toFixed(2)}</p>
+      </div>
+      <div class="glass rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-2"><div class="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center"><i class="fas fa-bullseye text-info text-sm"></i></div><span class="text-xs text-muted">Win Rate</span></div>
+        <p class="font-heading text-xl font-bold">${winRate}%<span class="text-sm text-muted font-normal ml-1">(${wins}/${total})</span></p>
+      </div>
+      <div class="glass rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-2"><div class="w-8 h-8 rounded-lg bg-profit/10 flex items-center justify-center"><i class="fas fa-chart-pie text-profit text-sm"></i></div><span class="text-xs text-muted">Total P&L</span></div>
+        <p class="font-heading text-xl font-bold ${(closedPnl+totalPnl)>=0?'text-profit':'text-loss'}">${(closedPnl+totalPnl)>=0?'+':''}₹${(closedPnl+totalPnl).toFixed(2)}</p>
+      </div>
+    </div>
+
+    <!-- 市场概览 + AI摘要 -->
+    <div class="grid lg:grid-cols-3 gap-4">
+      <!-- 指数卡片 -->
+      <div class="lg:col-span-2 space-y-4">
+        <h3 class="font-heading font-semibold text-sm text-muted uppercase tracking-wider">Market Indices</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${['NIFTY50','BANKNIFTY','SENSEX'].map(sym=>{
+            const d=S.stockData[sym];const up=d.changePct>=0;
+            return `<div class="glass rounded-xl p-4 cursor-pointer hover:bg-surface/50 transition-colors" onclick="S.selectedStock='${sym}';navigate('trading')">
+              <p class="text-xs text-muted mb-1">${STOCKS[sym].name}</p>
+              <p class="font-heading text-lg font-bold">${d.price.toLocaleString('en-IN',{minimumFractionDigits:2})}</p>
+              <div class="flex items-center gap-2 mt-1"><span class="text-sm ${up?'text-profit':'text-loss'}">${up?'+':''}${d.change.toFixed(2)}</span><span class="text-xs px-1.5 py-0.5 rounded ${up?'bg-profit/10 text-profit':'bg-loss/10 text-loss'}">${up?'+':''}${d.changePct.toFixed(2)}%</span></div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <!-- 涨跌排行 -->
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="glass rounded-xl p-4">
+            <h4 class="text-xs text-profit font-medium mb-3 uppercase tracking-wider"><i class="fas fa-arrow-up mr-1"></i>Top Gainers</h4>
+            <div class="space-y-2">${topGainers.map(g=>`
+              <div class="flex items-center justify-between py-1.5 cursor-pointer hover:bg-surface/30 rounded px-2 -mx-2 transition-colors" onclick="S.selectedStock='${g.s}';navigate('trading')">
+                <div><span class="text-sm font-medium">${g.s}</span></div>
+                <div class="text-right"><span class="text-sm font-heading">₹${g.price.toFixed(2)}</span><span class="text-xs text-profit ml-2">+${g.changePct.toFixed(2)}%</span></div>
+              </div>
+            `).join('')}</div>
+          </div>
+          <div class="glass rounded-xl p-4">
+            <h4 class="text-xs text-loss font-medium mb-3 uppercase tracking-wider"><i class="fas fa-arrow-down mr-1"></i>Top Losers</h4>
+            <div class="space-y-2">${topLosers.map(g=>`
+              <div class="flex items-center justify-between py-1.5 cursor-pointer hover:bg-surface/30 rounded px-2 -mx-2 transition-colors" onclick="S.selectedStock='${g.s}';navigate('trading')">
+                <div><span class="text-sm font-medium">${g.s}</span></div>
+                <div class="text-right"><span class="text-sm font-heading">₹${g.price.toFixed(2)}</span><span class="text-xs text-loss ml-2">${g.changePct.toFixed(2)}%</span></div>
+              </div>
+            `).join('')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI摘要 -->
+      <div class="glass rounded-xl p-4 gradient-border">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-gold/10 flex items-center justify-center"><i class="fas fa-brain text-gold text-sm"></i></div>
+          <h3 class="font-heading font-semibold text-sm">AI Market Summary</h3>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed mb-4">${getMarketSummary()}</p>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs"><span class="w-2 h-2 rounded-full bg-profit"></span><span class="text-muted">Bullish sectors:</span><span class="text-white">IT, Pharma</span></div>
+          <div class="flex items-center gap-2 text-xs"><span class="w-2 h-2 rounded-full bg-loss"></span><span class="text-muted">Bearish sectors:</span><span class="text-white">Banking, Steel</span></div>
+          <div class="flex items-center gap-2 text-xs"><span class="w-2 h-2 rounded-full bg-gold"></span><span class="text-muted">Volatility:</span><span class="text-white">Moderate</span></div>
+        </div>
+        <button onclick="navigate('aicoach')" class="w-full mt-4 py-2.5 rounded-lg bg-gold/10 text-gold text-sm font-medium hover:bg-gold/20 transition-colors">Get Detailed Analysis <i class="fas fa-arrow-right ml-1"></i></button>
+      </div>
+    </div>
+
+    <!-- 持仓 + 最近交易 -->
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="glass rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-heading font-semibold text-sm">Open Positions (${S.positions.length})</h3>
+          ${S.positions.length?`<button onclick="navigate('trading')" class="text-xs text-profit hover:underline">View All</button>`:''}
+        </div>
+        ${S.positions.length ? S.positions.slice(0,4).map(p=>{
+          const d=S.stockData[p.sym];const pnl=p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty;const up=pnl>=0;
+          return `<div class="flex items-center justify-between py-2.5 border-b border-border/50 last:border-0">
+            <div><span class="text-sm font-medium">${p.sym}</span><span class="text-xs ${p.side==='buy'?'text-profit':'text-loss'} ml-2">${p.side.toUpperCase()}</span><br><span class="text-xs text-muted">${p.qty} shares @ ₹${p.entry.toFixed(2)}</span></div>
+            <div class="text-right"><span class="text-sm font-heading font-semibold ${up?'text-profit':'text-loss'}">${up?'+':''}₹${pnl.toFixed(2)}</span><br><span class="text-xs text-muted">${up?'+':''}${(pnl/p.margin*100).toFixed(1)}%</span></div>
+          </div>`;
+        }).join('') : '<p class="text-muted text-sm text-center py-6">No open positions. Start trading to see them here.</p>'}
+      </div>
+      <div class="glass rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-heading font-semibold text-sm">Recent Trades</h3>
+          ${S.closedTrades.length?`<button onclick="navigate('portfolio')" class="text-xs text-profit hover:underline">View All</button>`:''}
+        </div>
+        ${S.closedTrades.length ? S.closedTrades.slice(0,4).map(t=>{
+          const up=t.pnl>=0;
+          return `<div class="flex items-center justify-between py-2.5 border-b border-border/50 last:border-0">
+            <div><span class="text-sm font-medium">${t.sym}</span><span class="text-xs ${t.side==='buy'?'text-profit':'text-loss'} ml-2">${t.side.toUpperCase()}</span><br><span class="text-xs text-muted">${new Date(t.closedAt).toLocaleTimeString()}</span></div>
+            <div class="text-right"><span class="text-sm font-heading font-semibold ${up?'text-profit':'text-loss'}">${up?'+':''}₹${t.pnl.toFixed(2)}</span></div>
+          </div>`;
+        }).join('') : '<p class="text-muted text-sm text-center py-6">No trades yet. Your trade history will appear here.</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function getMarketSummary() {
+  const n = S.stockData.NIFTY50;
+  const b = S.stockData.BANKNIFTY;
+  const nUp = n.changePct >= 0;
+  const bUp = b.changePct >= 0;
+  return `Nifty 50 is trading ${nUp?'higher':'lower'} by ${Math.abs(n.changePct).toFixed(2)}% at ₹${n.price.toLocaleString('en-IN')}. Bank Nifty is ${bUp?'showing strength':'under pressure'} at ₹${b.price.toLocaleString('en-IN')}. ${nUp?'The overall market sentiment appears cautiously bullish with IT and Pharma leading the gains. Consider focusing on long setups in strong sectors.':'Bearish undertone visible with banking and metal stocks facing selling pressure. Reduce position sizes and wait for clear reversal signals before committing capital.'}`;
+}
+
+// ---------- TRADING ----------
+function renderTrading() {
+  const sym = S.selectedStock;
+  const d = S.stockData[sym];
+  const s = STOCKS[sym];
+  const up = d.changePct >= 0;
+  const marginMult = S.tradeType==='intraday' ? 5 : 1;
+  const marginForOne = d.price / marginMult;
+
+  return `<div class="fade-in max-w-7xl mx-auto">
+    <!-- 股票头部信息 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-3">
+        <button onclick="navigate('dashboard')" class="w-8 h-8 rounded-lg hover:bg-surface flex items-center justify-center transition-colors"><i class="fas fa-arrow-left text-muted text-sm"></i></button>
+        <div>
+          <div class="flex items-center gap-2"><h2 class="font-heading text-xl font-bold">${sym}</h2><span class="text-xs px-2 py-0.5 rounded bg-surface text-muted">${s.ex}</span><span class="text-xs px-2 py-0.5 rounded bg-surface text-muted">${s.sector}</span></div>
+          <p class="text-xs text-muted">${s.name}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <p class="font-heading text-2xl font-bold ${up?'text-profit':'text-loss'}">₹${d.price.toLocaleString('en-IN',{minimumFractionDigits:2})}</p>
+          <p class="text-sm ${up?'text-profit':'text-loss'}">${up?'+':''}${d.change.toFixed(2)} (${up?'+':''}${d.changePct.toFixed(2)}%)</p>
+        </div>
+        <button onclick="toggleWatchlist('${sym}')" class="w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-surface transition-colors ${S.watchlist.includes(sym)?'text-gold':'text-muted'}">
+          <i class="fas ${S.watchlist.includes(sym)?'fa-star':'fa-star'}" style="${S.watchlist.includes(sym)?'':'opacity:0.4'}"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-4 gap-4">
+      <!-- 图表区域 -->
+      <div class="lg:col-span-3 space-y-4">
+        <div class="glass rounded-xl overflow-hidden">
+          <!-- 图表控制栏 -->
+          <div class="flex items-center justify-between px-4 py-2 border-b border-border">
+            <div class="chart-controls flex gap-1">
+              ${['1m','5m','15m','1h','1D'].map((tf,i)=>`<button class="px-3 py-1 rounded text-xs ${i===2?'active text-profit':'text-muted hover:text-white'} transition-colors" onclick="changeTimeframe(this,'${tf}')">${tf}</button>`).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="px-2 py-1 rounded text-xs text-muted hover:text-white transition-colors" onclick="toggleChartType('candle')"><i class="fas fa-chart-bar"></i></button>
+              <button class="px-2 py-1 rounded text-xs text-muted hover:text-white transition-colors" onclick="toggleChartType('line')"><i class="fas fa-chart-line"></i></button>
+            </div>
+          </div>
+          <div id="mainChart" class="w-full" style="height:400px"></div>
+          <!-- OHLCV信息条 -->
+          <div class="flex items-center gap-4 px-4 py-2 border-t border-border text-xs">
+            <span class="text-muted">O <span class="text-white ml-1">${d.open.toFixed(2)}</span></span>
+            <span class="text-muted">H <span class="text-profit ml-1">${d.high.toFixed(2)}</span></span>
+            <span class="text-muted">L <span class="text-loss ml-1">${d.low.toFixed(2)}</span></span>
+            <span class="text-muted">C <span class="text-white ml-1">${d.price.toFixed(2)}</span></span>
+            <span class="text-muted">V <span class="text-info ml-1">${(d.volume/1000).toFixed(0)}K</span></span>
+          </div>
+        </div>
+
+        <!-- 持仓列表 -->
+        ${S.positions.filter(p=>p.sym===sym).length ? `
+        <div class="glass rounded-xl p-4">
+          <h3 class="font-heading font-semibold text-sm mb-3">Open Positions in ${sym}</h3>
+          <div class="space-y-2">
+            ${S.positions.filter(p=>p.sym===sym).map(p=>{
+              const pnl=p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty;const up=pnl>=0;
+              return `<div class="bg-base rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="px-2 py-1 rounded text-xs font-medium ${p.side==='buy'?'bg-profit/10 text-profit':'bg-loss/10 text-loss'}">${p.side.toUpperCase()}</span>
+                  <div><span class="text-sm">${p.qty} @ ₹${p.entry.toFixed(2)}</span><span class="text-xs text-muted ml-2">${p.type}</span></div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="text-right"><span class="text-sm font-heading font-semibold ${up?'text-profit':'text-loss'}">${up?'+':''}₹${pnl.toFixed(2)}</span></div>
+                  ${p.feedback?`<button onclick="showFeedbackPopup(${p.id})" class="text-xs text-gold hover:underline"><i class="fas fa-brain mr-1"></i>AI Tip</button>`:''}
+                  <button onclick="closePosition(${p.id})" class="px-3 py-1.5 rounded-lg bg-loss/10 text-loss text-xs font-medium hover:bg-loss/20 transition-colors">Close</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : ''}
+
+        <!-- AI快速分析 -->
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <i class="fas fa-brain text-gold text-sm"></i>
+            <span class="text-xs text-gold font-medium uppercase tracking-wider">AI Quick Analysis</span>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">${getAIAnalysis(sym)}</p>
+        </div>
+      </div>
+
+      <!-- 订单面板 -->
+      <div class="space-y-4">
+        <div class="glass rounded-xl p-4">
+          <!-- Buy/Sell切换 -->
+          <div class="flex gap-1 mb-4 bg-base rounded-lg p-1">
+            <button onclick="setOrderSide('buy')" id="buyBtn" class="flex-1 py-2.5 rounded-md text-sm font-semibold transition-all ${S.orderSide==='buy'?'btn-buy text-white':'text-muted hover:text-white'}">BUY</button>
+            <button onclick="setOrderSide('sell')" id="sellBtn" class="flex-1 py-2.5 rounded-md text-sm font-semibold transition-all ${S.orderSide==='sell'?'btn-sell text-white':'text-muted hover:text-white'}">SELL</button>
+          </div>
+
+          <!-- Intraday/Delivery -->
+          <div class="flex gap-1 mb-4">
+            <button onclick="setTradeType('intraday')" id="intraBtn" class="flex-1 py-2 rounded-lg text-xs font-medium transition-all ${S.tradeType==='intraday'?'bg-surface text-profit border border-profit/30':'text-muted border border-border hover:text-white'}">Intraday (5x)</button>
+            <button onclick="setTradeType('delivery')" id="delivBtn" class="flex-1 py-2 rounded-lg text-xs font-medium transition-all ${S.tradeType==='delivery'?'bg-surface text-gold border border-gold/30':'text-muted border border-border hover:text-white'}">Delivery (1x)</button>
+          </div>
+
+          <!-- 数量 -->
+          <div class="mb-3">
+            <label class="block text-xs text-muted mb-1.5">Quantity</label>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustQty(-1)" class="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center hover:bg-elevated transition-colors"><i class="fas fa-minus text-xs"></i></button>
+              <input type="number" id="tradeQty" value="1" min="1" class="flex-1 bg-base border border-border rounded-lg px-3 py-2 text-sm text-center font-heading focus:outline-none focus:border-profit/50" oninput="calcMargin()">
+              <button onclick="adjustQty(1)" class="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center hover:bg-elevated transition-colors"><i class="fas fa-plus text-xs"></i></button>
+            </div>
+          </div>
+
+          <!-- 价格显示 -->
+          <div class="mb-3 bg-base rounded-lg p-3">
+            <div class="flex justify-between text-xs mb-1"><span class="text-muted">Market Price</span><span class="font-heading">₹${d.price.toFixed(2)}</span></div>
+            <div class="flex justify-between text-xs mb-1"><span class="text-muted">Margin Required</span><span class="font-heading" id="marginDisplay">₹${marginForOne.toFixed(2)}</span></div>
+            <div class="flex justify-between text-xs"><span class="text-muted">Leverage</span><span class="font-heading text-gold">${marginMult}x</span></div>
+          </div>
+
+          <!-- 止损 -->
+          <div class="mb-3">
+            <label class="block text-xs text-muted mb-1.5">Stop Loss <span class="text-loss">(optional — auto-exit)</span></label>
+            <input type="number" id="tradeSL" placeholder="₹0.00" step="0.05" class="w-full bg-base border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-loss/50 transition-colors placeholder:text-muted/40" oninput="calcRR()">
+          </div>
+
+          <!-- 目标价 -->
+          <div class="mb-4">
+            <label class="block text-xs text-muted mb-1.5">Target <span class="text-profit">(optional — auto-exit)</span></label>
+            <input type="number" id="tradeTarget" placeholder="₹0.00" step="0.05" class="w-full bg-base border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-profit/50 transition-colors placeholder:text-muted/40" oninput="calcRR()">
+          </div>
+
+          <!-- 风险收益比 -->
+          <div id="rrDisplay" class="mb-4 hidden">
+            <div class="bg-base rounded-lg p-3 flex items-center justify-between">
+              <span class="text-xs text-muted">Risk : Reward</span>
+              <span class="font-heading font-bold text-gold" id="rrValue">1:0</span>
+            </div>
+          </div>
+
+          <!-- 下单按钮 -->
+          <button onclick="placeTrade()" class="w-full ${S.orderSide==='buy'?'btn-buy':'btn-sell'} text-white font-semibold py-3 rounded-lg text-sm">
+            ${S.orderSide==='buy'?'PLACE BUY ORDER':'PLACE SELL ORDER'}
+          </button>
+          <p class="text-center text-xs text-muted/50 mt-2">No real money. Simulation only.</p>
+        </div>
+
+        <!-- 市场深度模拟 -->
+        <div class="glass rounded-xl p-4">
+          <h4 class="text-xs text-muted font-medium mb-3 uppercase tracking-wider">Market Depth</h4>
+          <div class="space-y-1">
+            ${[5,4,3,2,1].map(i=>{
+              const bidP = (d.price - i*0.15).toFixed(2);
+              const askP = (d.price + i*0.15).toFixed(2);
+              const bidQ = Math.floor(500+Math.random()*3000);
+              const askQ = Math.floor(500+Math.random()*3000);
+              return `<div class="flex items-center text-xs py-1">
+                <div class="flex-1 flex justify-between"><span class="text-profit">${bidP}</span><span class="text-muted">${bidQ}</span></div>
+                <div class="flex-1 flex justify-between ml-4"><span class="text-muted">${askQ}</span><span class="text-loss">${askP}</span></div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="flex justify-between text-xs mt-2 pt-2 border-t border-border/50">
+            <span class="text-profit font-medium">BID</span>
+            <span class="text-loss font-medium">ASK</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setOrderSide(side) { S.orderSide=side; renderPage(); }
+function setTradeType(type) { S.tradeType=type; renderPage(); }
+function adjustQty(delta) {
+  const inp = document.getElementById('tradeQty');
+  if(inp) { inp.value = Math.max(1, parseInt(inp.value||0)+delta); calcMargin(); }
+}
+function calcMargin() {
+  const qty = parseInt(document.getElementById('tradeQty')?.value)||1;
+  const d = S.stockData[S.selectedStock];
+  const mult = S.tradeType==='intraday'?5:1;
+  const margin = (d.price*qty)/mult;
+  const el = document.getElementById('marginDisplay');
+  if(el) el.textContent = '₹'+margin.toFixed(2);
+}
+function calcRR() {
+  const sl = parseFloat(document.getElementById('tradeSL')?.value);
+  const tgt = parseFloat(document.getElementById('tradeTarget')?.value);
+  const d = S.stockData[S.selectedStock];
+  const disp = document.getElementById('rrDisplay');
+  const val = document.getElementById('rrValue');
+  if(sl && tgt && d) {
+    const risk = Math.abs(d.price-sl);
+    const reward = Math.abs(tgt-d.price);
+    if(risk > 0) {
+      disp.classList.remove('hidden');
+      val.textContent = `1:${(reward/risk).toFixed(1)}`;
+    }
+  } else { disp?.classList.add('hidden'); }
+}
+function toggleChartType(type) { /* 简化处理 */ showToast(`Chart type: ${type}`,'info'); }
+function changeTimeframe(btn, tf) {
+  document.querySelectorAll('.chart-controls button').forEach(b=>{b.classList.remove('active','text-profit');b.classList.add('text-muted')});
+  btn.classList.add('active','text-profit');btn.classList.remove('text-muted');
+  showToast(`Timeframe: ${tf}`,'info');
+}
+function toggleWatchlist(sym) {
+  const idx = S.watchlist.indexOf(sym);
+  if(idx>=0) S.watchlist.splice(idx,1);
+  else S.watchlist.push(sym);
+  showToast(idx>=0?`${sym} removed from watchlist`:`${sym} added to watchlist`,'info');
+  renderPage();
+}
+function showFeedbackPopup(id) {
+  const pos = S.positions.find(p=>p.id===id);
+  if(pos?.feedback) showToast(pos.feedback,'gold');
+}
+
+// ---------- PORTFOLIO ----------
+function renderPortfolio() {
+  const totalPnl = S.positions.reduce((s,p)=>{const d=S.stockData[p.sym];return s+(p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty)},0);
+  const closedPnl = S.closedTrades.reduce((s,t)=>s+t.pnl,0);
+  const wins = S.closedTrades.filter(t=>t.pnl>=0).length;
+  const total = S.closedTrades.length;
+  const winRate = total?(wins/total*100).toFixed(1):'0.0';
+  const avgWin = wins ? (S.closedTrades.filter(t=>t.pnl>=0).reduce((s,t)=>s+t.pnl,0)/wins).toFixed(2) : '0.00';
+  const avgLoss = (total-wins) ? (S.closedTrades.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0)/(total-wins)).toFixed(2) : '0.00';
+  const bestTrade = S.closedTrades.length ? Math.max(...S.closedTrades.map(t=>t.pnl)).toFixed(2) : '0.00';
+  const worstTrade = S.closedTrades.length ? Math.min(...S.closedTrades.map(t=>t.pnl)).toFixed(2) : '0.00';
+
+  return `<div class="space-y-6 fade-in max-w-7xl mx-auto">
+    <h2 class="font-heading text-2xl font-bold">Portfolio & P&L Report</h2>
+
+    <!-- 统计 -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass rounded-xl p-4"><p class="text-xs text-muted mb-1">Invested Margin</p><p class="font-heading text-lg font-bold">₹${S.positions.reduce((s,p)=>s+p.margin,0).toLocaleString('en-IN',{minimumFractionDigits:2})}</p></div>
+      <div class="glass rounded-xl p-4"><p class="text-xs text-muted mb-1">Open P&L</p><p class="font-heading text-lg font-bold ${totalPnl>=0?'text-profit':'text-loss'}">${totalPnl>=0?'+':''}₹${totalPnl.toFixed(2)}</p></div>
+      <div class="glass rounded-xl p-4"><p class="text-xs text-muted mb-1">Realized P&L</p><p class="font-heading text-lg font-bold ${closedPnl>=0?'text-profit':'text-loss'}">${closedPnl>=0?'+':''}₹${closedPnl.toFixed(2)}</p></div>
+      <div class="glass rounded-xl p-4"><p class="text-xs text-muted mb-1">Win Rate</p><p class="font-heading text-lg font-bold">${winRate}%</p></div>
+    </div>
+
+    <!-- 详细统计 -->
+    <div class="glass rounded-xl p-4">
+      <h3 class="font-heading font-semibold text-sm mb-4">Performance Metrics</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        ${[
+          {l:'Total Trades',v:total},
+          {l:'Wins',v:wins,c:'text-profit'},
+          {l:'Losses',v:total-wins,c:'text-loss'},
+          {l:'Avg Win',v:'₹'+avgWin,c:'text-profit'},
+          {l:'Avg Loss',v:'₹'+avgLoss,c:'text-loss'},
+          {l:'Best Trade',v:'₹'+bestTrade,c:'text-profit'}
+        ].map(m=>`<div class="text-center"><p class="text-xs text-muted mb-1">${m.l}</p><p class="font-heading font-bold ${m.c||''}">${m.v}</p></div>`).join('')}
+      </div>
+    </div>
+
+    <!-- 持仓表 -->
+    <div class="glass rounded-xl p-4">
+      <h3 class="font-heading font-semibold text-sm mb-3">Open Positions (${S.positions.length})</h3>
+      ${S.positions.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead><tr class="text-xs text-muted border-b border-border">
+          <th class="text-left py-2 px-2">Stock</th><th class="text-left py-2">Side</th><th class="text-left py-2">Type</th><th class="text-right py-2">Qty</th><th class="text-right py-2">Entry</th><th class="text-right py-2">LTP</th><th class="text-right py-2">P&L</th><th class="text-right py-2">SL</th><th class="text-right py-2">Target</th><th class="text-center py-2">Action</th>
+        </tr></thead>
+        <tbody>${S.positions.map(p=>{
+          const d=S.stockData[p.sym];const pnl=p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty;const up=pnl>=0;
+          return `<tr class="border-b border-border/30 hover:bg-surface/30">
+            <td class="py-2.5 px-2 font-medium">${p.sym}</td>
+            <td><span class="px-1.5 py-0.5 rounded text-xs ${p.side==='buy'?'bg-profit/10 text-profit':'bg-loss/10 text-loss'}">${p.side.toUpperCase()}</span></td>
+            <td class="text-xs text-muted">${p.type}</td>
+            <td class="text-right">${p.qty}</td>
+            <td class="text-right font-heading">₹${p.entry.toFixed(2)}</td>
+            <td class="text-right font-heading">₹${d.price.toFixed(2)}</td>
+            <td class="text-right font-heading font-semibold ${up?'text-profit':'text-loss'}">${up?'+':''}₹${pnl.toFixed(2)}</td>
+            <td class="text-right text-xs ${p.sl?'text-loss':''}">${p.sl?'₹'+p.sl.toFixed(2):'—'}</td>
+            <td class="text-right text-xs ${p.target?'text-profit':''}">${p.target?'₹'+p.target.toFixed(2):'—'}</td>
+            <td class="text-center"><button onclick="closePosition(${p.id})" class="px-2 py-1 rounded bg-loss/10 text-loss text-xs hover:bg-loss/20 transition-colors">Close</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>` : '<p class="text-muted text-sm text-center py-8">No open positions</p>'}
+    </div>
+
+    <!-- 交易历史 -->
+    <div class="glass rounded-xl p-4">
+      <h3 class="font-heading font-semibold text-sm mb-3">Trade History (${S.closedTrades.length})</h3>
+      ${S.closedTrades.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead><tr class="text-xs text-muted border-b border-border">
+          <th class="text-left py-2 px-2">Time</th><th class="text-left py-2">Stock</th><th class="text-left py-2">Side</th><th class="text-right py-2">Entry</th><th class="text-right py-2">Exit</th><th class="text-right py-2">P&L</th><th class="text-center py-2">Feedback</th>
+        </tr></thead>
+        <tbody>${S.closedTrades.map(t=>{
+          const up=t.pnl>=0;
+          return `<tr class="border-b border-border/30 hover:bg-surface/30">
+            <td class="py-2.5 px-2 text-xs text-muted">${new Date(t.closedAt).toLocaleString()}</td>
+            <td class="font-medium">${t.sym}</td>
+            <td><span class="px-1.5 py-0.5 rounded text-xs ${t.side==='buy'?'bg-profit/10 text-profit':'bg-loss/10 text-loss'}">${t.side.toUpperCase()}</span></td>
+            <td class="text-right font-heading">₹${t.entry.toFixed(2)}</td>
+            <td class="text-right font-heading">₹${t.exit.toFixed(2)}</td>
+            <td class="text-right font-heading font-semibold ${up?'text-profit':'text-loss'}">${up?'+':''}₹${t.pnl.toFixed(2)}</td>
+            <td class="text-center">${t.feedback?`<button onclick="showToast('${t.feedback.replace(/'/g,"\\'")}','gold')" class="text-gold text-xs hover:underline"><i class="fas fa-brain"></i></button>`:'—'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>` : '<p class="text-muted text-sm text-center py-8">No trade history yet</p>'}
+    </div>
+  </div>`;
+}
+
+// ---------- WATCHLIST ----------
+function renderWatchlist() {
+  return `<div class="space-y-6 fade-in max-w-7xl mx-auto">
+    <div class="flex items-center justify-between">
+      <h2 class="font-heading text-2xl font-bold">Watchlist</h2>
+      <button onclick="navigate('trading')" class="text-sm text-profit hover:underline">Add from Trading <i class="fas fa-arrow-right ml-1"></i></button>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${S.watchlist.map(sym=>{
+        const d=S.stockData[sym];const s=STOCKS[sym];const up=d.changePct>=0;
+        return `<div class="glass rounded-xl p-4 cursor-pointer hover:bg-surface/50 transition-all challenge-card" onclick="S.selectedStock='${sym}';navigate('trading')">
+          <div class="flex items-center justify-between mb-3">
+            <div><span class="font-heading font-semibold">${sym}</span><span class="text-xs text-muted ml-2">${s.ex}</span></div>
+            <button onclick="event.stopPropagation();toggleWatchlist('${sym}');renderPage()" class="text-gold text-sm"><i class="fas fa-star"></i></button>
+          </div>
+          <p class="text-xs text-muted mb-2">${s.name}</p>
+          <div class="flex items-end justify-between">
+            <p class="font-heading text-xl font-bold ${up?'text-profit':'text-loss'}">₹${d.price.toLocaleString('en-IN',{minimumFractionDigits:2})}</p>
+            <span class="px-2 py-1 rounded text-xs font-medium ${up?'bg-profit/10 text-profit':'bg-loss/10 text-loss'}">${up?'+':''}${d.changePct.toFixed(2)}%</span>
+          </div>
+          <div class="mt-3 h-12" id="miniChart_${sym}"></div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${!S.watchlist.length ? '<div class="text-center py-16"><i class="fas fa-eye text-4xl text-muted/30 mb-4"></i><p class="text-muted">Your watchlist is empty. Add stocks from the trading page.</p></div>' : ''}
+  </div>`;
+}
+
+// ---------- AI COACH ----------
+function renderAICoach() {
+  return `<div class="space-y-6 fade-in max-w-4xl mx-auto">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-gold/20 to-gold/5 flex items-center justify-center"><i class="fas fa-brain text-gold text-xl"></i></div>
+      <div><h2 class="font-heading text-2xl font-bold">AI Trade Coach</h2><p class="text-muted text-sm">Get AI-powered analysis and guidance for any stock</p></div>
+    </div>
+
+    <!-- 股票选择 -->
+    <div class="glass rounded-xl p-4">
+      <label class="block text-xs text-muted mb-2 uppercase tracking-wider">Select Stock for Analysis</label>
+      <div class="flex flex-wrap gap-2">
+        ${Object.keys(STOCKS).slice(0,12).map(sym=>{
+          const d=S.stockData[sym];const up=d.changePct>=0;
+          return `<button onclick="S.selectedStock='${sym}';renderPage()" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${S.selectedStock===sym?'bg-gold/20 text-gold border border-gold/30':'bg-surface text-muted border border-border hover:text-white'}">${sym} <span class="${up?'text-profit':'text-loss'}">${up?'+':''}${d.changePct.toFixed(1)}%</span></button>`;
+        }).join('')}
+      </div>
+    </div>
+
+    ${getAICoachFull()}
+  </div>`;
+}
+
+// ---------- LEARN ----------
+function renderLearn() {
+  const modules = [
+    {id:'candlesticks',title:'Candlestick Patterns',icon:'fa-chart-bar',color:'profit',desc:'Learn to read Japanese candlestick patterns — doji, hammer, engulfing, morning/evening star, and more. These are the building blocks of technical analysis.',
+      topics:['What are Candlesticks?','Bullish Patterns: Hammer, Morning Star, Bullish Engulfing','Bearish Patterns: Shooting Star, Evening Star, Bearish Engulfing','Continuation Patterns: Doji, Spinning Top, Marubozu','Practice: Identify patterns on live charts']},
+    {id:'options',title:'Options Basics',icon:'fa-layer-group',color:'info',desc:'Understand call and put options, premium, strike price, expiry, moneyness (ITM/ATM/OTM), and how options pricing works with Greeks.',
+      topics:['What are Options? Call vs Put','Understanding Premium, Strike Price, Expiry','In-the-Money, At-the-Money, Out-of-the-Money','Option Greeks: Delta, Gamma, Theta, Vega','Options strategies for beginners']},
+    {id:'risk',title:'Risk Management',icon:'fa-shield-alt',color:'gold',desc:'The most important skill in trading. Learn position sizing, stop loss placement, risk-reward ratios, and how to protect your capital.',
+      topics:['Why Risk Management Matters','Position Sizing: The 1-2% Rule','Stop Loss Strategies: Fixed, Trailing, Structural','Risk-Reward Ratio: Aim for 1:2 or better','Drawdown Management and Capital Protection']},
+    {id:'trend',title:'Trend Analysis',icon:'fa-chart-line',color:'profit',desc:'Learn to identify and trade with trends using moving averages, trendlines, higher highs/lows, and multi-timeframe analysis.',
+      topics:['What is a Trend? Uptrend, Downtrend, Sideways','Moving Averages: 20 EMA, 50 SMA, 200 SMA','Trendlines and Channels','Multi-Timeframe Analysis','Trading with the Trend: Pullback Entries']},
+    {id:'indicators',title:'Technical Indicators',icon:'fa-tachometer-alt',color:'info',desc:'Master RSI, MACD, Bollinger Bands, Stochastic, and volume analysis. Learn when to use them and when to ignore them.',
+      topics:['RSI: Overbought, Oversold, Divergence','MACD: Signal Crossovers, Histogram','Bollinger Bands: Squeeze and Expansion','Volume Analysis: Price-Volume Relationship','Combining Indicators Effectively']},
+    {id:'psychology',title:'Trading Psychology',icon:'fa-brain',color:'gold',desc:'Control fear, greed, FOMO, and revenge trading. Develop the discipline and mindset needed for consistent profitability.',
+      topics:['Fear and Greed: The Two Enemies','FOMO and Revenge Trading','Developing a Trading Plan','Journaling and Review','Building Consistency and Discipline']}
+  ];
+
+  return `<div class="space-y-6 fade-in max-w-5xl mx-auto">
+    <h2 class="font-heading text-2xl font-bold">Learning Center</h2>
+    <p class="text-muted text-sm -mt-3">Build your trading knowledge from the ground up. No fluff — only what matters.</p>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      ${modules.map(m=>`
+        <div class="glass rounded-xl p-5 challenge-card cursor-pointer" onclick="openModule('${m.id}')">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-${m.color}/10 flex items-center justify-center"><i class="fas ${m.icon} text-${m.color}"></i></div>
+            <div class="flex-1">
+              <h3 class="font-heading font-semibold text-sm">${m.title}</h3>
+              <div class="flex items-center gap-2 mt-0.5">
+                <div class="flex-1 h-1 bg-base rounded-full overflow-hidden"><div class="h-full bg-${m.color} rounded-full transition-all" style="width:${S.learningProgress[m.id]?100:0}%"></div></div>
+                <span class="text-xs text-muted">${S.learningProgress[m.id]?'Done':'New'}</span>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-muted leading-relaxed mb-3">${m.desc}</p>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted">${m.topics.length} lessons</span>
+            <span class="text-xs text-${m.color} font-medium">${S.learningProgress[m.id]?'Review':'Start Learning'} <i class="fas fa-arrow-right ml-1"></i></span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- 模块内容弹窗区域 -->
+    <div id="moduleContent" class="hidden"></div>
+  </div>`;
+}
+
+function openModule(id) {
+  const modules = {
+    candlesticks:{title:'Candlestick Patterns',topics:[
+      {t:'What are Candlesticks?',c:'A candlestick shows four price points: Open, High, Low, Close (OHLC). The body represents the range between open and close. The wicks (shadows) show the high and low. A green (bullish) candle has close > open. A red (bearish) candle has close < open. The size of the body and wicks tells you about market sentiment — large bodies show strong conviction, long wicks show rejection of price levels.'},
+      {t:'Bullish Reversal Patterns',c:'<b>Hammer:</b> Small body at top, long lower wick. Appears at bottom of downtrend. Shows sellers tried to push down but buyers fought back.<br><br><b>Morning Star:</b> Three-candle pattern. Large red candle → small doji/candle → large green candle. Signals trend reversal from down to up.<br><br><b>Bullish Engulfing:</b> A large green candle completely engulfs the previous red candle. Shows strong buying pressure overcoming selling.'},
+      {t:'Bearish Reversal Patterns',c:'<b>Shooting Star:</b> Small body at bottom, long upper wick. Appears at top of uptrend. Shows buyers tried to push up but sellers rejected.<br><br><b>Evening Star:</b> Opposite of Morning Star. Large green → small candle → large red. Signals reversal from up to down.<br><br><b>Bearish Engulfing:</b> Large red candle engulfs previous green candle. Strong selling signal.'},
+      {t:'Continuation & Neutral Patterns',c:'<b>Doji:</b> Open ≈ Close, shows indecision. Context matters — doji after a trend may signal reversal.<br><br><b>Spinning Top:</b> Small body with equal wicks. Also shows indecision.<br><br><b>Marubozu:</b> No wicks — body from open to close (or vice versa). Shows strong one-directional conviction.'}
+    ]},
+    options:{title:'Options Basics',topics:[
+      {t:'What are Options?',c:'An option is a derivative contract giving you the RIGHT (not obligation) to buy (Call) or sell (Put) at a fixed price (Strike) before a fixed date (Expiry). You pay a premium for this right. Options trading in India happens on NSE for Nifty, BankNifty, and individual stocks.'},
+      {t:'Call vs Put Options',c:'<b>Call Option (CE):</b> You profit when the underlying goes UP. Buy CE when bullish.<br><br><b>Put Option (PE):</b> You profit when the underlying goes DOWN. Buy PE when bearish.<br><br><b>Selling (Writing):</b> Option sellers collect premium but have higher risk. As a beginner, focus on BUYING options first.'},
+      {t:'Moneyness: ITM, ATM, OTM',c:'<b>In-the-Money (ITM):</b> Call with strike below spot, Put with strike above spot. Has intrinsic value.<br><br><b>At-the-Money (ATM):</b> Strike ≈ Spot price. Most liquid strike.<br><br><b>Out-of-the-Money (OTM):</b> Call with strike above spot, Put with strike below spot. Cheaper but lower probability. Beginners often buy OTM options — this is usually a mistake.'},
+      {t:'Option Greeks',c:'<b>Delta:</b> How much option price moves per ₹1 move in underlying. ATM ≈ 0.5<br><b>Gamma:</b> Rate of change of Delta. Important near expiry.<br><b>Theta:</b> Time decay. Options lose value every day. Buyers lose, sellers gain.<br><b>Vega:</b> Sensitivity to volatility. Higher volatility = higher premiums.'}
+    ]},
+    risk:{title:'Risk Management',topics:[
+      {t:'Why Risk Management Matters',c:'The #1 reason traders fail is poor risk management, not bad analysis. You can be right only 40% of the time and still be profitable if your wins are bigger than losses. The goal is capital preservation first, profit second. If you lose 50% of your capital, you need 100% gain to recover. Protect your capital aggressively.'},
+      {t:'The 1-2% Rule',c:'Never risk more than 1-2% of your total capital on a single trade. With ₹10,00,000, that means max ₹10,000-₹20,000 risk per trade. If your stop loss is ₹10 away from entry, your max position size = ₹20,000/₹10 = 2,000 shares. This single rule can save your trading career.'},
+      {t:'Stop Loss Strategies',c:'<b>Fixed SL:</b> Set a fixed rupee amount or percentage below entry (e.g., 1% below).<br><b>Structural SL:</b> Place SL below a support level or swing low. More logical than fixed SL.<br><b>Trailing SL:</b> Move SL up as price moves in your favor. Locks in profits while giving room to run.'},
+      {t:'Risk-Reward Ratio',c:'Always aim for minimum 1:2 risk-reward. If risking ₹10,000, your target should be at least ₹20,000. With 1:2 R:R and 50% win rate, you are profitable. With 1:3 R:R, you only need 33% win rate. NEVER take trades where potential loss > potential gain.'}
+    ]},
+    trend:{title:'Trend Analysis',topics:[
+      {t:'Identifying Trends',c:'<b>Uptrend:</b> Higher highs + Higher lows. Each rally exceeds the previous high, each drop stays above the previous low.<br><b>Downtrend:</b> Lower highs + Lower lows.<br><b>Sideways:</b> Price bouncing between support and resistance. No clear direction — avoid trend-following strategies here.'},
+      {t:'Moving Averages',c:'<b>20 EMA:</b> Short-term trend. Price above = bullish momentum.<br><b>50 SMA:</b> Medium-term trend. Often used as swing trading baseline.<br><b>200 SMA:</b> Long-term trend. Price above 200 SMA = long-term bullish.<br>When 20 EMA crosses above 50 SMA = Golden Cross (bullish signal). Opposite = Death Cross.'},
+      {t:'Multi-Timeframe Analysis',c:'Always check higher timeframe first. If 1-hour chart shows uptrend, only take BUY signals on 15-minute chart. Never trade against the higher timeframe trend. This single concept dramatically improves your win rate.'}
+    ]},
+    indicators:{title:'Technical Indicators',topics:[
+      {t:'RSI (Relative Strength Index)',c:'Measures speed and magnitude of price changes. Range: 0-100.<br><b>Above 70:</b> Overbought — potential sell signal (but in strong trends, can stay overbought).<br><b>Below 30:</b> Oversold — potential buy signal.<br><b>Divergence:</b> Price makes new high but RSI makes lower high = bearish divergence. Powerful reversal signal.'},
+      {t:'MACD',c:'MACD Line = 12 EMA - 26 EMA. Signal Line = 9 EMA of MACD.<br><b>Bullish crossover:</b> MACD crosses above signal line.<br><b>Histogram:</b> Difference between MACD and signal. Growing histogram = strengthening momentum. Shrinking = weakening.'},
+      {t:'Bollinger Bands',c:'Middle band = 20 SMA. Upper/Lower = 2 standard deviations.<br><b>Squeeze:</b> Bands contract = low volatility. Often precedes big move.<br><b>Expansion:</b> Bands widen = high volatility, trending move.<br>Price touching lower band in uptrend = potential buy. Touching upper band in downtrend = potential sell.'}
+    ]},
+    psychology:{title:'Trading Psychology',topics:[
+      {t:'Fear and Greed',c:'Fear makes you exit winners too early. Greed makes you hold losers too long. Both destroy your edge. The solution: predefined entries, exits, and position sizes BEFORE you enter the trade. Once in a trade, follow the plan — no emotions.'},
+      {t:'FOMO and Revenge Trading',c:'<b>FOMO:</b> You see a stock running and jump in late, usually at the top. Solution: If you missed it, let it go. There are 5000+ stocks and a new opportunity every day.<br><b>Revenge Trading:</b> After a loss, you immediately take another trade to "win it back." This leads to bigger losses. Solution: After a loss, step away for 30 minutes. Review the trade. Only re-enter if your setup appears.'},
+      {t:'Building Discipline',c:'Keep a trading journal: What did you see? Why did you enter? What was the result? What did you learn? Review weekly. Track your emotions alongside your trades. The best traders are not the smartest — they are the most disciplined.'}
+    ]}
+  };
+
+  const mod = modules[id];
+  if(!mod) return;
+  const el = document.getElementById('moduleContent');
+  el.classList.remove('hidden');
+  el.innerHTML = `
+    <div class="glass rounded-xl p-6 slide-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <button onclick="document.getElementById('moduleContent').classList.add('hidden')" class="w-8 h-8 rounded-lg hover:bg-surface flex items-center justify-center"><i class="fas fa-arrow-left text-muted"></i></button>
+          <h3 class="font-heading font-semibold text-lg">${mod.title}</h3>
+        </div>
+        <button onclick="completeModule('${id}')" class="px-4 py-2 rounded-lg bg-profit/10 text-profit text-sm font-medium hover:bg-profit/20 transition-colors">Mark Complete</button>
+      </div>
+      <div class="space-y-4">
+        ${mod.topics.map((topic,i)=>`
+          <div class="bg-base rounded-xl p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-6 h-6 rounded-full bg-surface flex items-center justify-center text-xs font-heading">${i+1}</span>
+              <h4 class="font-heading font-semibold text-sm">${topic.t}</h4>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed pl-8">${topic.c}</p>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+function completeModule(id) {
+  S.learningProgress[id] = true;
+  showToast('Module completed! Keep learning.','profit');
+  renderPage();
+}
+
+// ---------- CHALLENGES ----------
+function renderChallenges() {
+  return `<div class="space-y-6 fade-in max-w-5xl mx-auto">
+    <div>
+      <h2 class="font-heading text-2xl font-bold">Daily Challenges</h2>
+      <p class="text-muted text-sm mt-1">Complete challenges to earn bonus virtual money and build real skills</p>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${S.challenges.map(ch=>{
+        const pct = Math.min(100, (ch.progress/ch.target*100));
+        return `<div class="glass rounded-xl p-5 challenge-card ${ch.completed?'gradient-border':''}">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl ${ch.completed?'bg-profit/10':'bg-surface'} flex items-center justify-center">
+              <i class="fas ${ch.completed?'fa-check text-profit':ch.icon+' text-muted'}"></i>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-heading font-semibold text-sm">${ch.title}</h3>
+              <p class="text-xs text-gold font-medium">+₹${ch.reward.toLocaleString('en-IN')}</p>
+            </div>
+          </div>
+          <p class="text-xs text-muted mb-4">${ch.desc}</p>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 h-2 bg-base rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${ch.completed?'bg-profit':'bg-gold'}" style="width:${pct}%"></div>
+            </div>
+            <span class="text-xs text-muted font-heading">${ch.progress}/${ch.target}</span>
+          </div>
+          ${ch.completed?'<p class="text-xs text-profit mt-2"><i class="fas fa-check-circle mr-1"></i>Completed!</p>':''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- 今日提示 -->
+    <div class="glass rounded-xl p-5 gradient-border">
+      <div class="flex items-center gap-2 mb-3">
+        <i class="fas fa-lightbulb text-gold"></i>
+        <h3 class="font-heading font-semibold">Tip of the Day</h3>
+      </div>
+      <p class="text-sm text-slate-300 leading-relaxed">${getDailyTip()}</p>
+    </div>
+  </div>`;
+}
+
+function getDailyTip() {
+  const tips = [
+    "The best traders don't try to predict the market — they react to what the market is telling them. Focus on what IS happening, not what you THINK will happen.",
+    "Before every trade, ask yourself: 'If I'm wrong, where would price need to go?' If you can't answer that, you shouldn't be in the trade.",
+    "A trading journal is more valuable than any indicator. Track your emotions, your reasoning, and the outcome. Patterns in your behavior are the real edge.",
+    "Position sizing is more important than entry timing. A perfectly timed entry with too-large size will still wipe you out when the market moves against you.",
+    "The market rewards patience more than intelligence. Wait for YOUR setup. Missing a trade is not a loss — taking a bad trade is.",
+    "Your stop loss is your insurance policy. Never move it further away from your entry. If the trade doesn't work immediately, it probably won't work at all."
+  ];
+  return tips[new Date().getDate() % tips.length];
+}
+
+// ---------- SETTINGS ----------
+function renderSettings() {
+  return `<div class="space-y-6 fade-in max-w-3xl mx-auto">
+    <h2 class="font-heading text-2xl font-bold">Settings</h2>
+
+    <div class="glass rounded-xl p-5">
+      <h3 class="font-heading font-semibold text-sm mb-4">Profile</h3>
+      <div class="flex items-center gap-4 mb-4">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-profit to-gold flex items-center justify-center text-deep text-2xl font-bold">${S.user.name.charAt(0).toUpperCase()}</div>
+        <div>
+          <p class="font-medium">${S.user.name}</p>
+          <p class="text-sm text-muted">${S.user.email || 'Guest account'}</p>
+          <span class="text-xs px-2 py-0.5 rounded bg-surface text-muted mt-1 inline-block">${S.user.type} login</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass rounded-xl p-5">
+      <h3 class="font-heading font-semibold text-sm mb-4">Virtual Wallet</h3>
+      <div class="flex items-center justify-between p-4 bg-base rounded-xl mb-4">
+        <div><p class="text-xs text-muted">Current Balance</p><p class="font-heading text-2xl font-bold text-profit">₹${S.wallet.toLocaleString('en-IN')}</p></div>
+        <div class="w-12 h-12 rounded-xl bg-profit/10 flex items-center justify-center"><i class="fas fa-wallet text-profit"></i></div>
+      </div>
+      <button onclick="resetWallet()" class="w-full py-3 rounded-lg bg-gold/10 text-gold font-medium text-sm hover:bg-gold/20 transition-colors">
+        <i class="fas fa-redo mr-2"></i>Reset Wallet to ₹10,00,000
+      </button>
+      <p class="text-xs text-muted/50 text-center mt-2">This will close all open positions and reset your balance</p>
+    </div>
+
+    <div class="glass rounded-xl p-5">
+      <h3 class="font-heading font-semibold text-sm mb-4">Alerts</h3>
+      <div class="space-y-3">
+        ${S.alerts.length ? S.alerts.map((a,i)=>`
+          <div class="flex items-center justify-between bg-base rounded-lg p-3">
+            <div><span class="text-sm font-medium">${a.sym}</span><span class="text-xs text-muted ml-2">${a.condition} ₹${a.price}</span></div>
+            <button onclick="removeAlert(${i})" class="text-loss text-xs hover:underline">Remove</button>
+          </div>
+        `).join('') : '<p class="text-muted text-sm text-center py-4">No alerts set. Set price alerts from the watchlist.</p>'}
+        <div class="flex gap-2">
+          <select id="alertStock" class="flex-1 bg-base border border-border rounded-lg px-3 py-2 text-sm focus:outline-none">
+            ${Object.keys(STOCKS).map(s=>`<option value="${s}" ${s===S.selectedStock?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <input type="number" id="alertPrice" placeholder="Price" class="w-28 bg-base border border-border rounded-lg px-3 py-2 text-sm focus:outline-none">
+          <button onclick="addAlert()" class="px-4 py-2 rounded-lg bg-info/10 text-info text-sm font-medium hover:bg-info/20 transition-colors">Set</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass rounded-xl p-5">
+      <h3 class="font-heading font-semibold text-sm mb-4">About</h3>
+      <div class="space-y-2 text-sm text-muted">
+        <p><span class="text-white font-medium">StockMinds AI</span> — Simulation Platform</p>
+        <p>All data is simulated based on real NSE/BSE stock behavior. No real money is involved. No deposits, no withdrawals, no brokerage.</p>
+        <p>Built with: Laravel 12, Flutter, TradingView Charts, Gemini AI, MySQL, Redis</p>
+        <p class="text-xs text-muted/50 mt-3">Version 1.0.0 — For learning purposes only.</p>
+      </div>
+    </div>
+
+    <button onclick="handleLogout()" class="w-full py-3 rounded-lg bg-loss/10 text-loss font-medium text-sm hover:bg-loss/20 transition-colors">
+      <i class="fas fa-sign-out-alt mr-2"></i>Logout
+    </button>
+  </div>`;
+}
+
+function resetWallet() {
+  S.wallet = 1000000;
+  // 关闭所有持仓
+  S.positions.forEach(p => {
+    const d = S.stockData[p.sym];
+    const pnl = p.side==='buy'?(d.price-p.entry)*p.qty:(p.entry-d.price)*p.qty;
+    S.wallet += p.margin + pnl;
+    S.closedTrades.unshift({...p,exit:d.price,pnl,closedAt:new Date().toISOString(),status:'closed',feedback:'Position closed due to wallet reset.'});
+  });
+  S.positions = [];
+  updateWalletDisplay();
+  showToast('Wallet reset to ₹10,00,000','profit');
+  renderPage();
+}
+
+function addAlert() {
+  const sym = document.getElementById('alertStock').value;
+  const price = parseFloat(document.getElementById('alertPrice').value);
+  if (!price) { showToast('Enter a valid price','loss'); return; }
+  S.alerts.push({sym, price, condition:'Above'});
+  showToast(`Alert set: ${sym} above ₹${price}`,'info');
+  renderPage();
+}
+
+function removeAlert(i) {
+  S.alerts.splice(i,1);
+  renderPage();
+}
+
+// ===================== ALERTS CHECK =====================
+function checkAlerts() {
+  S.alerts = S.alerts.filter(a => {
+    const d = S.stockData[a.sym];
+    if (d && d.price >= a.price) {
+      showToast(`Alert: ${a.sym} crossed ₹${a.price}! Now at ₹${d.price.toFixed(2)}`, 'gold');
+      return false;
+    }
+    return true;
+  });
+}
+
+// ===================== INIT & LOOPS =====================
+initStockData();
+
+// 价格更新循环 — 每1.5秒
+setInterval(() => {
+  if (!S.user) return;
+  updatePrices();
+  updateChart();
+  // 更新当前页面中的价格显示
+  if (S.page === 'dashboard' || S.page === 'watchlist') {
+    // 轻量级更新：只更新关键数字
+    updateLivePrices();
+  }
+}, 1500);
+
+// 检查告警
+setInterval(checkAlerts, 3000);
+
+// 轻量级价格更新（不完全重渲染）
+function updateLivePrices() {
+  // 更新顶栏钱包
+  updateWalletDisplay();
+}
+
+// 初始化 — 显示登录页
+document.getElementById('authScreen').classList.remove('hidden');
+</script>
+</body>
+</html>
